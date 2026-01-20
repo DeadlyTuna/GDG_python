@@ -98,6 +98,37 @@ class LSystemArchitect:
         colors = ["#228B22", "#32CD32", "#6B8E23", "#808000", "#556B2F", "#006400"]
         return colors[depth % len(colors)]
 
+    def on_generate(self):
+        """Handle Generate button: parse rules, derive L-system, and draw."""
+        try:
+            self.lbl_status.config(text="Generating...")
+            self.btn_generate.config(state=tk.DISABLED)
+
+            axiom = self.axiom_var.get().strip()
+            # Read rules from the Text widget
+            raw_rules = self.txt_rules.get("1.0", tk.END).strip().splitlines()
+            rules = {}
+            for line in raw_rules:
+                if not line.strip():
+                    continue
+                if '=' not in line:
+                    messagebox.showerror("Rules Error", f"Invalid rule: {line}")
+                    return
+                left, right = line.split('=', 1)
+                rules[left.strip()] = right.strip()
+
+            angle = float(self.angle_var.get())
+            iterations = int(self.iterations_var.get())
+            length = float(self.length_var.get())
+
+            instruction_string = self.derive_l_system(axiom, rules, iterations)
+            self.draw_l_system(instruction_string, angle, length, iterations)
+            self.lbl_status.config(text="Done")
+
+        except Exception as e:
+            messagebox.showerror("Error", str(e))
+        finally:
+            self.btn_generate.config(state=tk.NORMAL)
     def draw_l_system(self, instruction_string, angle, length, total_iterations):
         # Optimization: Turn off animations
         self.screen.tracer(0, 0)
@@ -105,8 +136,8 @@ class LSystemArchitect:
         self.t.reset()
         self.t.hideturtle()
         self.t.up()
-        # Start somewhat lower/centered roughly?
-        self.t.goto(0, -200) 
+        # Start at the bottom center to allow upward growth
+        self.t.goto(0, -350) 
         self.t.setheading(90) # Point up
         self.t.down()
         
